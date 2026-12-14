@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#153B79">
+<title>Colonia de Vacaciones 2027 · Panel en vivo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --navy:#153B79; --navy2:#2A3D79; --navy-50:#E8EDF6; --navy-100:#D3DCEE;
+  --mag:#EC0E6B; --mag-50:#FCE3EE;
+  --ok:#0B7A43; --ok-50:#DDF3E7;
+  --warn:#8A5A00; --warn-50:#FFF1CC;
+  --bad:#B3093F; --bad-50:#FDE1EA;
+  --ink:#14213D; --ink2:#5B6785; --line:#E3E8F2; --bg:#F3F5FA; --card:#fff;
+  --r:18px; --shadow:0 1px 2px rgba(21,59,121,.06),0 6px 20px rgba(21,59,121,.07);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:Montserrat,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;font-size:15px}
+button{font:inherit;color:inherit;cursor:pointer}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+
+/* header */
+header{background:linear-gradient(135deg,var(--navy) 0%,var(--navy2) 100%);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 0 18px;position:relative;overflow:hidden}
+header:after{content:"";position:absolute;right:-80px;top:-120px;width:320px;height:320px;border-radius:50%;background:radial-gradient(circle,rgba(236,14,107,.35),rgba(236,14,107,0) 70%)}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:12px;position:relative;z-index:1}
+.logo{height:34px;width:auto;display:block}
+@media(min-width:820px){.logo{height:42px}}
+.live{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);padding:7px 10px 7px 12px;border-radius:999px;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:#3BE08A;box-shadow:0 0 0 0 rgba(59,224,138,.6);animation:pulse 2s infinite}
+.dot.off{background:#FFB020;animation:none}
+.dot.err{background:#FF5C7A;animation:none}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(59,224,138,.6)}70%{box-shadow:0 0 0 8px rgba(59,224,138,0)}100%{box-shadow:0 0 0 0 rgba(59,224,138,0)}}
+.refresh{background:none;border:0;color:#fff;opacity:.85;padding:0 0 0 4px;display:flex}
+.refresh svg{width:16px;height:16px}
+.refresh.spin svg{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.title{position:relative;z-index:1;margin-top:16px}
+.title h1{margin:0;font-size:24px;font-weight:800;letter-spacing:-.3px}
+.title p{margin:4px 0 0;opacity:.8;font-size:13px;font-weight:500}
+
+/* day strip */
+.days{position:sticky;top:0;z-index:20;background:rgba(243,245,250,.92);backdrop-filter:saturate(1.4) blur(10px);-webkit-backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--line)}
+.strip{display:flex;gap:8px;overflow-x:auto;padding:12px 16px;scroll-snap-type:x proximity;scrollbar-width:none;max-width:1180px;margin:0 auto}
+.strip::-webkit-scrollbar{display:none}
+.day{flex:0 0 auto;scroll-snap-align:center;border:1px solid var(--line);background:#fff;border-radius:14px;padding:7px 0 8px;width:52px;text-align:center;position:relative;transition:.15s}
+.day small{display:block;font-size:10px;font-weight:700;text-transform:uppercase;color:var(--ink2);letter-spacing:.4px}
+.day b{display:block;font-size:18px;font-weight:800;line-height:1.2}
+.day i{position:absolute;left:50%;bottom:4px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:transparent}
+.day.has i{background:var(--ok)}
+.day.part i{background:#F0A000}
+.day.today{border-color:var(--mag)}
+.day.today small{color:var(--mag)}
+.day.sel{background:var(--navy);border-color:var(--navy);color:#fff;box-shadow:0 6px 16px rgba(21,59,121,.3)}
+.day.sel small{color:rgba(255,255,255,.75)}
+.day.sel i{background:#fff}
+.day.future{opacity:.55}
+.week{flex:0 0 1px;background:var(--line);margin:6px 2px}
+
+main{padding:18px 0 40px}
+.banner{border-radius:14px;padding:12px 14px;font-size:13px;font-weight:500;margin-bottom:14px;display:none;gap:10px;align-items:flex-start;line-height:1.45}
+.banner.show{display:flex}
+.banner.demo{background:var(--navy-50);color:var(--navy)}
+.banner.error{background:var(--bad-50);color:var(--bad)}
+.banner b{font-weight:700}
+
+.sec{margin:26px 0 12px;display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.sec h2{margin:0;font-size:17px;font-weight:800;color:var(--navy)}
+.sec span{font-size:12px;color:var(--ink2);font-weight:600}
+.daylabel{font-size:13px;font-weight:600;color:var(--ink2);margin:0 0 12px}
+.daylabel b{color:var(--ink)}
+
+/* kpis */
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+@media(min-width:820px){.kpis{grid-template-columns:repeat(4,1fr)}}
+.kpi{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:14px 16px 15px;position:relative;overflow:hidden}
+.kpi:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--navy)}
+.kpi.m:before{background:var(--mag)}
+.kpi h3{margin:0;font-size:11px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--ink2)}
+.kpi .v{font-size:30px;font-weight:800;margin:6px 0 4px;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.kpi .s{font-size:12px;color:var(--ink2);font-weight:600;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.pill{white-space:nowrap;display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--navy-50);color:var(--navy)}
+.pill.up{background:var(--ok-50);color:var(--ok)}
+.pill.down{background:var(--bad-50);color:var(--bad)}
+.pill.warn{background:var(--warn-50);color:var(--warn)}
+.pill.bad{background:var(--bad-50);color:var(--bad)}
+.pill.ok{background:var(--ok-50);color:var(--ok)}
+.pill.mute{background:#EEF0F5;color:#6B7590}
+
+/* alerts */
+.alerts{display:grid;gap:8px}
+.alert{display:flex;gap:12px;align-items:flex-start;background:var(--card);border-radius:14px;box-shadow:var(--shadow);padding:11px 14px;font-size:13.5px;line-height:1.4;font-weight:500}
+.alert .ic{flex:0 0 28px;height:28px;border-radius:9px;display:grid;place-items:center;font-weight:800;font-size:14px}
+.alert.bad .ic{background:var(--bad-50);color:var(--bad)}
+.alert.warn .ic{background:var(--warn-50);color:var(--warn)}
+.alert.ok .ic{background:var(--ok-50);color:var(--ok)}
+.alert.info .ic{background:var(--navy-50);color:var(--navy)}
+.alert b{font-weight:700}
+
+/* colonies */
+.cols{display:grid;gap:12px;grid-template-columns:1fr}
+@media(min-width:680px){.cols{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:1040px){.cols{grid-template-columns:repeat(3,1fr)}}
+.col{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:16px;text-align:left;border:0;width:100%;display:flex;flex-direction:column;gap:12px;transition:transform .15s, box-shadow .15s}
+.col:hover{transform:translateY(-2px);box-shadow:0 2px 4px rgba(21,59,121,.06),0 14px 30px rgba(21,59,121,.12)}
+.col .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.col h4{margin:0;font-size:16px;font-weight:800;color:var(--navy);line-height:1.2}
+.col .meta{font-size:12px;color:var(--ink2);font-weight:600;margin-top:3px}
+.col .big{display:flex;align-items:flex-end;gap:10px}
+.col .big .n{font-size:34px;font-weight:800;letter-spacing:-.6px;line-height:1;font-variant-numeric:tabular-nums}
+.col .big .l{font-size:12px;color:var(--ink2);font-weight:600;padding-bottom:3px}
+.col .na{font-size:15px;font-weight:700;color:#98A2B9}
+.bar{height:6px;border-radius:999px;background:var(--navy-50);position:relative;overflow:visible}
+.bar>span{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:linear-gradient(90deg,var(--navy),#3D63B8)}
+.bar>em{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--mag);border-radius:2px}
+.barl{display:flex;justify-content:space-between;font-size:11px;color:var(--ink2);font-weight:600;margin-top:5px}
+.minis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.mini{background:var(--bg);border-radius:12px;padding:8px 10px}
+.mini small{display:block;font-size:10px;font-weight:700;text-transform:uppercase;color:var(--ink2);letter-spacing:.4px}
+.mini b{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}
+.mini.bad{background:var(--bad-50)} .mini.bad b{color:var(--bad)}
+.mini.warn{background:var(--warn-50)} .mini.warn b{color:var(--warn)}
+.spark{width:100%;height:34px;display:block}
+.more{font-size:12px;font-weight:700;color:var(--mag);display:flex;align-items:center;gap:4px}
+
+/* charts */
+.charts{display:grid;gap:12px;grid-template-columns:1fr}
+@media(min-width:980px){.charts{grid-template-columns:1.4fr 1fr}}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:16px}
+.card h3{margin:0 0 2px;font-size:14px;font-weight:800;color:var(--navy)}
+.card p.sub{margin:0 0 10px;font-size:12px;color:var(--ink2);font-weight:500}
+.cbox{position:relative;height:260px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:10px;font-size:12px;font-weight:600;color:var(--ink2)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+
+/* table */
+.tbl{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.tbl th{font-size:10.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--ink2);font-weight:700;text-align:right;padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl th:first-child,.tbl td:first-child{text-align:left}
+.tbl td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;font-weight:600}
+.tbl tr.tot td{font-weight:800;color:var(--mag);border-bottom:0}
+.tbl tr.sel td{background:var(--navy-50)}
+.tbl td.na{color:#B0B8CC}
+.tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+
+/* sheet */
+.ov{position:fixed;inset:0;background:rgba(14,26,52,.45);z-index:50;opacity:0;pointer-events:none;transition:opacity .2s}
+.ov.show{opacity:1;pointer-events:auto}
+.sheet{visibility:hidden;position:fixed;z-index:60;left:0;right:0;bottom:0;max-height:92vh;background:var(--bg);border-radius:22px 22px 0 0;transform:translateY(105%);transition:transform .28s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;box-shadow:0 -10px 40px rgba(0,0,0,.2)}
+.sheet.show{transform:none;visibility:visible}
+@media(min-width:820px){.sheet{left:50%;right:auto;width:760px;bottom:auto;top:50%;max-height:86vh;border-radius:22px;transform:translate(-50%,-46%) scale(.98);opacity:0;pointer-events:none;transition:.22s}.sheet.show{transform:translate(-50%,-50%);opacity:1;pointer-events:auto;visibility:visible}}
+.sh-h{padding:10px 18px 14px;background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;border-radius:22px 22px 0 0;position:relative}
+.grab{width:40px;height:4px;border-radius:4px;background:rgba(255,255,255,.4);margin:0 auto 12px}
+@media(min-width:820px){.grab{display:none}.sh-h{padding-top:18px}}
+.sh-h h3{margin:0;font-size:19px;font-weight:800}
+.sh-h p{margin:3px 0 0;font-size:12.5px;opacity:.85;font-weight:500}
+.x{position:absolute;right:12px;top:12px;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.15);border:0;color:#fff;font-size:20px;line-height:1}
+.sh-b{overflow-y:auto;padding:14px 14px calc(24px + env(safe-area-inset-bottom));display:grid;gap:12px}
+.tabs{display:flex;gap:6px;background:#E6EAF3;padding:4px;border-radius:12px}
+.tabs button{flex:1;border:0;background:none;padding:8px 6px;border-radius:9px;font-size:12.5px;font-weight:700;color:var(--ink2)}
+.tabs button.on{background:#fff;color:var(--navy);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.prow{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:9px 2px;border-bottom:1px solid var(--line);align-items:center}
+.prow:last-child{border-bottom:0}
+.prow .nm{font-size:13px;font-weight:600;line-height:1.3}
+.prow .nm small{display:block;color:var(--ink2);font-weight:500;font-size:11.5px}
+.prow .vv{font-size:15px;font-weight:800;text-align:right;font-variant-numeric:tabular-nums}
+.prow .vv small{display:block;font-size:10.5px;color:var(--ink2);font-weight:600}
+.prow .pb{grid-column:1/-1;height:5px;border-radius:5px;background:var(--navy-50);overflow:hidden}
+.prow .pb span{display:block;height:100%;background:var(--navy);border-radius:5px}
+.prow .pb span.f{background:var(--mag)}
+.mf{display:flex;gap:10px;font-size:11px;color:var(--ink2);font-weight:600;margin:0 0 4px}
+.mf i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.split{display:flex;height:5px;border-radius:5px;overflow:hidden;background:var(--navy-50);grid-column:1/-1}
+.split span{display:block;height:100%}
+
+footer{padding:26px 0 calc(30px + env(safe-area-inset-bottom));text-align:center;color:var(--ink2);font-size:12px;font-weight:500;line-height:1.6}
+footer b{color:var(--navy)}
+.empty{padding:22px;text-align:center;color:var(--ink2);font-size:13px;font-weight:500}
+.skel{background:linear-gradient(90deg,#e9edf5 25%,#f4f6fa 50%,#e9edf5 75%);background-size:200% 100%;animation:sk 1.2s infinite;border-radius:10px}
+@keyframes sk{to{background-position:-200% 0}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="hd">
+      <img class="logo" alt="Municipio de Santa Rosa · Dirección de Deportes y Juventud" src="data:image/png;base64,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">
+      <div class="live" id="live"><span class="dot" id="dot"></span><span id="liveTxt">Conectando…</span>
+        <button class="refresh" id="btnRefresh" title="Actualizar" aria-label="Actualizar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
+      </div>
+    </div>
+    <div class="title">
+      <h1>Colonia de Vacaciones 2027</h1>
+      <p>Asistencia y comidas en tiempo real · Enero 2027</p>
+    </div>
+  </div>
+</header>
+
+<nav class="days"><div class="strip" id="strip"></div></nav>
+
+<main class="wrap">
+  <div class="banner demo" id="bDemo"><span>ℹ️</span><div><b>Modo demostración.</b> Se muestran datos de ejemplo. Para ver los datos reales, cargá el ID de la planilla de Google en <code>CONFIG.SHEET_ID</code> (o agregá <code>?id=…</code> al link).</div></div>
+  <div class="banner error" id="bErr"><span>⚠️</span><div id="bErrTxt"></div></div>
+
+  <p class="daylabel" id="dayLabel"></p>
+  <section class="kpis" id="kpis"></section>
+
+  <div class="sec"><h2>Alertas del día</h2><span id="alertCount"></span></div>
+  <section class="alerts" id="alerts"></section>
+
+  <div class="sec"><h2>Colonias</h2><span>Tocá una para ver el detalle</span></div>
+  <section class="cols" id="cols"></section>
+
+  <div class="sec"><h2>Evolución</h2><span id="evoSub"></span></div>
+  <section class="charts">
+    <div class="card">
+      <h3>Participantes por día</h3><p class="sub">Apilado por colonia · línea: promedio diario 2026</p>
+      <div class="cbox"><canvas id="chA"></canvas></div>
+      <div class="legend" id="legA"></div>
+    </div>
+    <div class="card">
+      <h3>Comidas vs. personas presentes</h3><p class="sub">Total de todas las colonias por día</p>
+      <div class="cbox"><canvas id="chB"></canvas></div>
+      <div class="legend"><span><i style="background:var(--mag)"></i>Comidas</span><span><i style="background:var(--navy)"></i>Personas (participantes + personal)</span></div>
+    </div>
+  </section>
+
+  <div class="sec"><h2>Acumulado de la colonia</h2><span>Días cargados</span></div>
+  <section class="card"><div class="tscroll"><table class="tbl" id="tblAcc"></table></div></section>
+</main>
+
+<footer class="wrap">
+  <b>Dirección de Deportes y Juventud</b> · Municipio de Santa Rosa, La Pampa
+</footer>
+
+<div class="ov" id="ov"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true">
+  <div class="sh-h"><div class="grab"></div><h3 id="shT"></h3><p id="shS"></p><button class="x" id="shX" aria-label="Cerrar">×</button></div>
+  <div class="sh-b" id="shB"></div>
+</div>
+
+<script>
+/* ======================= CONFIGURACIÓN ======================= */
+const CONFIG = {
+  // ID de la planilla de Google: lo que está entre /d/ y /edit en el link.
+  // Ej: https://docs.google.com/spreadsheets/d/1AbC...xYz/edit  →  '1AbC...xYz'
+  SHEET_ID: '1MKnFtNaXaMiyc7vHsyA-IZwUUtcnBQtLc751QbhE3Js',
+  REFRESH_SECONDS: 60,
+};
+/* ============================================================= */
+
+const DEMO = {"diario":{"cols":["fecha","dia","colonia","participantes","personal","comidas","por_barrio","prom26_part","prom26_comidas","titulo","margen"],"rows":[["2027-01-05",5,"LAGUNA",484,53,510,484,465.5,483.7,"Laguna Don Tomás - 10 a 12.30 HS\nCoordinador: Luciano Matías",1.1],["2027-01-05",5,"ESCALANTE T.M.",216,26,250,216,223.6,266.5,"Colonia Escalante - 10 a 12.30 HS\nCoordinadora: Claudia Aimar",1.1],["2027-01-05",5,"ESCALANTE T.T.",162,23,190,162,136.4,180,"Colonia Escalante - 15.30 a 18 HS\nCoordinadora: Marcela Castro",1.1],["2027-01-05",5,"ADOLESCENTES",48,7,100,-1,41.7,99.6,"Adolescentes Colonia Escalante - 13 a 15 HS\nCoordinador: Waldemar Caballero",1.1],["2027-01-05",5,"BARRERAS",50,22,70,-1,47.8,69.6,"Eliminación de Barreras - 10 a 12.30 HS\nCoordinador: Dante Rambur",1.1],["2027-01-05",5,"ADEL",39,0,100,-1,56.6,91.7,"ADEL Personas Mayores - 8.30 a 11 HS\nCoordinadora: Pepa",1.1],["2027-01-06",6,"LAGUNA",387,53,415,387,465.5,483.7,"Laguna Don Tomás - 10 a 12.30 HS\nCoordinador: Luciano Matías",1.1],["2027-01-06",6,"ESCALANTE T.M.",196,26,250,196,223.6,266.5,"Colonia Escalante - 10 a 12.30 HS\nCoordinadora: Claudia Aimar",1.1],["2027-01-06",6,"ESCALANTE T.T.",148,23,190,148,136.4,180,"Colonia Escalante - 15.30 a 18 HS\nCoordinadora: Marcela Castro",1.1],["2027-01-06",6,"ADOLESCENTES",33,6,100,-1,41.7,99.6,"Adolescentes Colonia Escalante - 13 a 15 HS\nCoordinador: Waldemar Caballero",1.1],["2027-01-06",6,"BARRERAS",48,22,70,-1,47.8,69.6,"Eliminación de Barreras - 10 a 12.30 HS\nCoordinador: Dante Rambur",1.1],["2027-01-06",6,"ADEL",53,0,90,-1,56.6,91.7,"ADEL Personas Mayores - 8.30 a 11 HS\nCoordinadora: Pepa",1.1],["2027-01-07",7,"LAGUNA",587,53,605,587,465.5,483.7,"Laguna Don Tomás - 10 a 12.30 HS\nCoordinador: Luciano Matías",1.1],["2027-01-07",7,"ESCALANTE T.M.",278,26,280,278,223.6,266.5,"Colonia Escalante - 10 a 12.30 HS\nCoordinadora: Claudia Aimar",1.1],["2027-01-07",7,"ESCALANTE T.T.",162,23,190,162,136.4,180,"Colonia Escalante - 15.30 a 18 HS\nCoordinadora: Marcela Castro",1.1],["2027-01-07",7,"ADOLESCENTES",44,6,100,-1,41.7,99.6,"Adolescentes Colonia Escalante - 13 a 15 HS\nCoordinador: Waldemar Caballero",1.1],["2027-01-07",7,"BARRERAS",54,22,70,-1,47.8,69.6,"Eliminación de Barreras - 10 a 12.30 HS\nCoordinador: Dante Rambur",1.1],["2027-01-07",7,"ADEL",51,0,90,-1,56.6,91.7,"ADEL Personas Mayores - 8.30 a 11 HS\nCoordinadora: Pepa",1.1],["2027-01-08",8,"LAGUNA",517,53,552,517,465.5,483.7,"Laguna Don Tomás - 10 a 12.30 HS\nCoordinador: Luciano Matías",1.1],["2027-01-08",8,"ESCALANTE T.M.",277,26,250,277,223.6,266.5,"Colonia Escalante - 10 a 12.30 HS\nCoordinadora: Claudia Aimar",1.1],["2027-01-08",8,"ESCALANTE T.T.",152,23,180,152,136.4,180,"Colonia Escalante - 15.30 a 18 HS\nCoordinadora: Marcela Castro",1.1],["2027-01-08",8,"ADOLESCENTES",44,6,100,-1,41.7,99.6,"Adolescentes Colonia Escalante - 13 a 15 HS\nCoordinador: Waldemar Caballero",1.1],["2027-01-08",8,"BARRERAS",55,22,70,-1,47.8,69.6,"Eliminación de Barreras - 10 a 12.30 HS\nCoordinador: Dante Rambur",1.1],["2027-01-08",8,"ADEL",32,0,80,-1,56.6,91.7,"ADEL Personas Mayores - 8.30 a 11 HS\nCoordinadora: Pepa",1.1],["2027-01-11",11,"LAGUNA",536,54,575,536,465.5,483.7,"Laguna Don Tomás - 10 a 12.30 HS\nCoordinador: Luciano Matías",1.1],["2027-01-11",11,"ESCALANTE T.M.",278,26,280,278,223.6,266.5,"Colonia Escalante - 10 a 12.30 HS\nCoordinadora: Claudia Aimar",1.1],["2027-01-11",11,"ESCALANTE T.T.",160,23,200,160,136.4,180,"Colonia Escalante - 15.30 a 18 HS\nCoordinadora: Marcela Castro",1.1],["2027-01-11",11,"ADOLESCENTES",36,6,100,-1,41.7,99.6,"Adolescentes Colonia Escalante - 13 a 15 HS\nCoordinador: Waldemar Caballero",1.1],["2027-01-11",11,"BARRERAS",36,22,70,-1,47.8,69.6,"Eliminación de Barreras - 10 a 12.30 HS\nCoordinador: Dante Rambur",1.1],["2027-01-11",11,"ADEL",52,0,90,-1,56.6,91.7,"ADEL Personas Mayores - 8.30 a 11 HS\nCoordinadora: Pepa",1.1],["2027-01-12",12,"LAGUNA",445,56,472,439,465.5,483.7,"Laguna Don Tomás - 10 a 12.30 HS\nCoordinador: Luciano Matías",1.1],["2027-01-12",12,"ESCALANTE T.M.",256,26,300,256,223.6,266.5,"Colonia Escalante - 10 a 12.30 HS\nCoordinadora: Claudia Aimar",1.1],["2027-01-12",12,"ESCALANTE T.T.",140,23,186,140,136.4,180,"Colonia Escalante - 15.30 a 18 HS\nCoordinadora: Marcela Castro",1.1],["2027-01-12",12,"ADOLESCENTES",38,6,100,-1,41.7,99.6,"Adolescentes Colonia Escalante - 13 a 15 HS\nCoordinador: Waldemar Caballero",1.1],["2027-01-12",12,"BARRERAS",51,22,70,-1,47.8,69.6,"Eliminación de Barreras - 10 a 12.30 HS\nCoordinador: Dante Rambur",1.1],["2027-01-12",12,"ADEL",38,0,90,-1,56.6,91.7,"ADEL Personas Mayores - 8.30 a 11 HS\nCoordinadora: Pepa",1.1],["2027-01-13",13,"LAGUNA",486,54,516,486,465.5,483.7,"Laguna Don Tomás - 10 a 12.30 HS\nCoordinador: Luciano Matías",1.1],["2027-01-13",13,"ESCALANTE T.M.",264,26,280,264,223.6,266.5,"Colonia Escalante - 10 a 12.30 HS\nCoordinadora: Claudia Aimar",1.1],["2027-01-13",13,"ESCALANTE T.T.",144,23,180,144,136.4,180,"Colonia Escalante - 15.30 a 18 HS\nCoordinadora: Marcela Castro",1.1],["2027-01-13",13,"ADOLESCENTES",57,6,100,-1,41.7,99.6,"Adolescentes Colonia Escalante - 13 a 15 HS\nCoordinador: Waldemar Caballero",1.1],["2027-01-13",13,"BARRERAS",52,22,70,-1,47.8,69.6,"Eliminación de Barreras - 10 a 12.30 HS\nCoordinador: Dante Rambur",1.1],["2027-01-13",13,"ADEL",63,0,90,-1,56.6,91.7,"ADEL Personas Mayores - 8.30 a 11 HS\nCoordinadora: Pepa",1.1],["2027-01-14",14,"LAGUNA",532,56,548,532,465.5,483.7,"Laguna Don Tomás - 10 a 12.30 HS\nCoordinador: Luciano Matías",1.1],["2027-01-14",14,"ESCALANTE T.M.",252,27,290,252,223.6,266.5,"Colonia Escalante - 10 a 12.30 HS\nCoordinadora: Claudia Aimar",1.1],["2027-01-14",14,"ESCALANTE T.T.",140,23,190,140,136.4,180,"Colonia Escalante - 15.30 a 18 HS\nCoordinadora: Marcela Castro",1.1],["2027-01-14",14,"ADOLESCENTES",60,6,100,-1,41.7,99.6,"Adolescentes Colonia Escalante - 13 a 15 HS\nCoordinador: Waldemar Caballero",1.1],["2027-01-14",14,"BARRERAS",-1,-1,-1,-1,47.8,69.6,"Eliminación de Barreras - 10 a 12.30 HS\nCoordinador: Dante Rambur",1.1],["2027-01-14",14,"ADEL",-1,0,-1,-1,56.6,91.7,"ADEL Personas Mayores - 8.30 a 11 HS\nCoordinadora: Pepa",1.1],["2027-01-15",15,"LAGUNA",-1,-1,-1,-1,465.5,483.7,"Laguna Don Tomás - 10 a 12.30 HS\nCoordinador: Luciano Matías",1.1],["2027-01-15",15,"ESCALANTE T.M.",-1,-1,-1,-1,223.6,266.5,"Colonia Escalante - 10 a 12.30 HS\nCoordinadora: Claudia Aimar",1.1],["2027-01-15",15,"ESCALANTE T.T.",-1,-1,-1,-1,136.4,180,"Colonia Escalante - 15.30 a 18 HS\nCoordinadora: Marcela Castro",1.1],["2027-01-15",15,"ADOLESCENTES",-1,-1,-1,-1,41.7,99.6,"Adolescentes Colonia Escalante - 13 a 15 HS\nCoordinador: Waldemar Caballero",1.1],["2027-01-15",15,"BARRERAS",-1,-1,-1,-1,47.8,69.6,"Eliminación de Barreras - 10 a 12.30 HS\nCoordinador: Dante Rambur",1.1],["2027-01-15",15,"ADEL",-1,0,-1,-1,56.6,91.7,"ADEL Personas Mayores - 8.30 a 11 HS\nCoordinadora: Pepa",1.1],["2027-01-18",18,"LAGUNA",-1,-1,-1,-1,465.5,483.7,"Laguna Don Tomás - 10 a 12.30 HS\nCoordinador: Luciano Matías",1.1],["2027-01-18",18,"ESCALANTE T.M.",-1,-1,-1,-1,223.6,266.5,"Colonia Escalante - 10 a 12.30 HS\nCoordinadora: Claudia Aimar",1.1],["2027-01-18",18,"ESCALANTE T.T.",-1,-1,-1,-1,136.4,180,"Colonia Escalante - 15.30 a 18 HS\nCoordinadora: Marcela Castro",1.1],["2027-01-18",18,"ADOLESCENTES",-1,-1,-1,-1,41.7,99.6,"Adolescentes Colonia Escalante - 13 a 15 HS\nCoordinador: Waldemar Caballero",1.1],["2027-01-18",18,"BARRERAS",-1,-1,-1,-1,47.8,69.6,"Eliminación de Barreras - 10 a 12.30 HS\nCoordinador: Dante Rambur",1.1],["2027-01-18",18,"ADEL",-1,0,-1,-1,56.6,91.7,"ADEL Personas Mayores - 8.30 a 11 HS\nCoordinadora: Pepa",1.1],["2027-01-19",19,"LAGUNA",-1,-1,-1,-1,465.5,483.7,"Laguna Don Tomás - 10 a 12.30 HS\nCoordinador: Luciano Matías",1.1],["2027-01-19",19,"ESCALANTE T.M.",-1,-1,-1,-1,223.6,266.5,"Colonia Escalante - 10 a 12.30 HS\nCoordinadora: Claudia Aimar",1.1],["2027-01-19",19,"ESCALANTE T.T.",-1,-1,-1,-1,136.4,180,"Colonia Escalante - 15.30 a 18 HS\nCoordinadora: Marcela Castro",1.1],["2027-01-19",19,"ADOLESCENTES",-1,-1,-1,-1,41.7,99.6,"Adolescentes Colonia Escalante - 13 a 15 HS\nCoordinador: Waldemar Caballero",1.1],["2027-01-19",19,"BARRERAS",-1,-1,-1,-1,47.8,69.6,"Eliminación de Barreras - 10 a 12.30 HS\nCoordinador: Dante Rambur",1.1],["2027-01-19",19,"ADEL",-1,0,-1,-1,56.6,91.7,"ADEL Personas Mayores - 8.30 a 11 HS\nCoordinadora: Pepa",1.1],["2027-01-20",20,"LAGUNA",-1,-1,-1,-1,465.5,483.7,"Laguna Don Tomás - 10 a 12.30 HS\nCoordinador: Luciano Matías",1.1],["2027-01-20",20,"ESCALANTE T.M.",-1,-1,-1,-1,223.6,266.5,"Colonia Escalante - 10 a 12.30 HS\nCoordinadora: Claudia Aimar",1.1],["2027-01-20",20,"ESCALANTE T.T.",-1,-1,-1,-1,136.4,180,"Colonia Escalante - 15.30 a 18 HS\nCoordinadora: Marcela Castro",1.1],["2027-01-20",20,"ADOLESCENTES",-1,-1,-1,-1,41.7,99.6,"Adolescentes Colonia Escalante - 13 a 15 HS\nCoordinador: Waldemar Caballero",1.1],["2027-01-20",20,"BARRERAS",-1,-1,-1,-1,47.8,69.6,"Eliminación de Barreras - 10 a 12.30 HS\nCoordinador: Dante Rambur",1.1],["2027-01-20",20,"ADEL",-1,0,-1,-1,56.6,91.7,"ADEL Personas Mayores - 8.30 a 11 HS\nCoordinadora: Pepa",1.1],["2027-01-21",21,"LAGUNA",-1,-1,-1,-1,465.5,483.7,"Laguna Don Tomás - 10 a 12.30 HS\nCoordinador: Luciano Matías",1.1],["2027-01-21",21,"ESCALANTE T.M.",-1,-1,-1,-1,223.6,266.5,"Colonia Escalante - 10 a 12.30 HS\nCoordinadora: Claudia Aimar",1.1],["2027-01-21",21,"ESCALANTE T.T.",-1,-1,-1,-1,136.4,180,"Colonia Escalante - 15.30 a 18 HS\nCoordinadora: Marcela Castro",1.1],["2027-01-21",21,"ADOLESCENTES",-1,-1,-1,-1,41.7,99.6,"Adolescentes Colonia Escalante - 13 a 15 HS\nCoordinador: Waldemar Caballero",1.1],["2027-01-21",21,"BARRERAS",-1,-1,-1,-1,47.8,69.6,"Eliminación de Barreras - 10 a 12.30 HS\nCoordinador: Dante Rambur",1.1],["2027-01-21",21,"ADEL",-1,0,-1,-1,56.6,91.7,"ADEL Personas Mayores - 8.30 a 11 HS\nCoordinadora: Pepa",1.1],["2027-01-22",22,"LAGUNA",-1,-1,-1,-1,465.5,483.7,"Laguna Don Tomás - 10 a 12.30 HS\nCoordinador: Luciano Matías",1.1],["2027-01-22",22,"ESCALANTE T.M.",-1,-1,-1,-1,223.6,266.5,"Colonia Escalante - 10 a 12.30 HS\nCoordinadora: Claudia Aimar",1.1],["2027-01-22",22,"ESCALANTE T.T.",-1,-1,-1,-1,136.4,180,"Colonia Escalante - 15.30 a 18 HS\nCoordinadora: Marcela Castro",1.1],["2027-01-22",22,"ADOLESCENTES",-1,-1,-1,-1,41.7,99.6,"Adolescentes Colonia Escalante - 13 a 15 HS\nCoordinador: Waldemar Caballero",1.1],["2027-01-22",22,"BARRERAS",-1,-1,-1,-1,47.8,69.6,"Eliminación de Barreras - 10 a 12.30 HS\nCoordinador: Dante Rambur",1.1],["2027-01-22",22,"ADEL",-1,0,-1,-1,56.6,91.7,"ADEL Personas Mayores - 8.30 a 11 HS\nCoordinadora: Pepa",1.1],["2027-01-25",25,"LAGUNA",-1,-1,-1,-1,465.5,483.7,"Laguna Don Tomás - 10 a 12.30 HS\nCoordinador: Luciano Matías",1.1],["2027-01-25",25,"ESCALANTE T.M.",-1,-1,-1,-1,223.6,266.5,"Colonia Escalante - 10 a 12.30 HS\nCoordinadora: Claudia Aimar",1.1],["2027-01-25",25,"ESCALANTE T.T.",-1,-1,-1,-1,136.4,180,"Colonia Escalante - 15.30 a 18 HS\nCoordinadora: Marcela Castro",1.1],["2027-01-25",25,"ADOLESCENTES",-1,-1,-1,-1,41.7,99.6,"Adolescentes Colonia Escalante - 13 a 15 HS\nCoordinador: Waldemar Caballero",1.1],["2027-01-25",25,"BARRERAS",-1,-1,-1,-1,47.8,69.6,"Eliminación de Barreras - 10 a 12.30 HS\nCoordinador: Dante Rambur",1.1],["2027-01-25",25,"ADEL",-1,0,-1,-1,56.6,91.7,"ADEL Personas Mayores - 8.30 a 11 HS\nCoordinadora: Pepa",1.1],["2027-01-26",26,"LAGUNA",-1,-1,-1,-1,465.5,483.7,"Laguna Don Tomás - 10 a 12.30 HS\nCoordinador: Luciano Matías",1.1],["2027-01-26",26,"ESCALANTE T.M.",-1,-1,-1,-1,223.6,266.5,"Colonia Escalante - 10 a 12.30 HS\nCoordinadora: Claudia Aimar",1.1],["2027-01-26",26,"ESCALANTE T.T.",-1,-1,-1,-1,136.4,180,"Colonia Escalante - 15.30 a 18 HS\nCoordinadora: Marcela Castro",1.1],["2027-01-26",26,"ADOLESCENTES",-1,-1,-1,-1,41.7,99.6,"Adolescentes Colonia Escalante - 13 a 15 HS\nCoordinador: Waldemar Caballero",1.1],["2027-01-26",26,"BARRERAS",-1,-1,-1,-1,47.8,69.6,"Eliminación de Barreras - 10 a 12.30 HS\nCoordinador: Dante Rambur",1.1],["2027-01-26",26,"ADEL",-1,0,-1,-1,56.6,91.7,"ADEL Personas Mayores - 8.30 a 11 HS\nCoordinadora: Pepa",1.1],["2027-01-27",27,"LAGUNA",-1,-1,-1,-1,465.5,483.7,"Laguna Don Tomás - 10 a 12.30 HS\nCoordinador: Luciano Matías",1.1],["2027-01-27",27,"ESCALANTE T.M.",-1,-1,-1,-1,223.6,266.5,"Colonia Escalante - 10 a 12.30 HS\nCoordinadora: Claudia Aimar",1.1],["2027-01-27",27,"ESCALANTE T.T.",-1,-1,-1,-1,136.4,180,"Colonia Escalante - 15.30 a 18 HS\nCoordinadora: Marcela Castro",1.1],["2027-01-27",27,"ADOLESCENTES",-1,-1,-1,-1,41.7,99.6,"Adolescentes Colonia Escalante - 13 a 15 HS\nCoordinador: Waldemar Caballero",1.1],["2027-01-27",27,"BARRERAS",-1,-1,-1,-1,47.8,69.6,"Eliminación de Barreras - 10 a 12.30 HS\nCoordinador: Dante Rambur",1.1],["2027-01-27",27,"ADEL",-1,0,-1,-1,56.6,91.7,"ADEL Personas Mayores - 8.30 a 11 HS\nCoordinadora: Pepa",1.1],["2027-01-28",28,"LAGUNA",-1,-1,-1,-1,465.5,483.7,"Laguna Don Tomás - 10 a 12.30 HS\nCoordinador: Luciano Matías",1.1],["2027-01-28",28,"ESCALANTE T.M.",-1,-1,-1,-1,223.6,266.5,"Colonia Escalante - 10 a 12.30 HS\nCoordinadora: Claudia Aimar",1.1],["2027-01-28",28,"ESCALANTE T.T.",-1,-1,-1,-1,136.4,180,"Colonia Escalante - 15.30 a 18 HS\nCoordinadora: Marcela Castro",1.1],["2027-01-28",28,"ADOLESCENTES",-1,-1,-1,-1,41.7,99.6,"Adolescentes Colonia Escalante - 13 a 15 HS\nCoordinador: Waldemar Caballero",1.1],["2027-01-28",28,"BARRERAS",-1,-1,-1,-1,47.8,69.6,"Eliminación de Barreras - 10 a 12.30 HS\nCoordinador: Dante Rambur",1.1],["2027-01-28",28,"ADEL",-1,0,-1,-1,56.6,91.7,"ADEL Personas Mayores - 8.30 a 11 HS\nCoordinadora: Pepa",1.1],["2027-01-29",29,"LAGUNA",-1,-1,-1,-1,465.5,483.7,"Laguna Don Tomás - 10 a 12.30 HS\nCoordinador: Luciano Matías",1.1],["2027-01-29",29,"ESCALANTE T.M.",-1,-1,-1,-1,223.6,266.5,"Colonia Escalante - 10 a 12.30 HS\nCoordinadora: Claudia Aimar",1.1],["2027-01-29",29,"ESCALANTE T.T.",-1,-1,-1,-1,136.4,180,"Colonia Escalante - 15.30 a 18 HS\nCoordinadora: Marcela Castro",1.1],["2027-01-29",29,"ADOLESCENTES",-1,-1,-1,-1,41.7,99.6,"Adolescentes Colonia Escalante - 13 a 15 HS\nCoordinador: Waldemar Caballero",1.1],["2027-01-29",29,"BARRERAS",-1,-1,-1,-1,47.8,69.6,"Eliminación de Barreras - 10 a 12.30 HS\nCoordinador: Dante Rambur",1.1],["2027-01-29",29,"ADEL",-1,0,-1,-1,56.6,91.7,"ADEL Personas Mayores - 8.30 a 11 HS\nCoordinadora: Pepa",1.1]]},"detalle":{"cols":["colonia","hoja","tipo","grupo","sexo","d05","d06","d07","d08","d11","d12","d13","d14","d15","d18","d19","d20","d21","d22","d25","d26","d27","d28","d29"],"rows":[["LAGUNA","LAGUNA","Franja","4 y 5 años","M",21,16,30,15,15,10,18,17,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["LAGUNA","LAGUNA","Franja","4 y 5 años","F",27,18,27,23,28,19,22,23,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["LAGUNA","LAGUNA","Franja","6 y 7 años","M",42,17,42,29,30,31,24,35,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["LAGUNA","LAGUNA","Franja","6 y 7 años","F",31,27,47,44,40,29,37,37,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["LAGUNA","LAGUNA","Franja","8 y 9 años","M",62,50,80,67,68,39,63,57,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["LAGUNA","LAGUNA","Franja","8 y 9 años","F",53,46,80,56,62,52,53,59,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["LAGUNA","LAGUNA","Franja","10 y 11 años","M",68,79,80,110,105,82,85,97,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["LAGUNA","LAGUNA","Franja","10 y 11 años","F",86,52,85,73,86,78,83,99,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["LAGUNA","LAGUNA","Franja","12 y 13 años","M",51,47,63,52,53,55,53,57,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["LAGUNA","LAGUNA","Franja","12 y 13 años","F",43,35,53,48,49,50,48,51,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["LAGUNA","LAGUNA","Personal","Delegados",null,20,20,20,20,20,20,20,20,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["LAGUNA","LAGUNA","Personal","Profesores",null,20,20,20,20,21,24,24,24,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["LAGUNA","LAGUNA","Personal","Enfermeras y guardavidas",null,5,5,5,5,5,4,2,4,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["LAGUNA","LAGUNA","Personal","Choferes",null,8,8,8,8,8,8,8,8,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ESCALANTE T.M.","ESCALANTE T.M.","Franja","4 y 5 años","M",9,8,9,10,7,7,8,9,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ESCALANTE T.M.","ESCALANTE T.M.","Franja","4 y 5 años","F",10,6,10,9,10,6,9,0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ESCALANTE T.M.","ESCALANTE T.M.","Franja","6 y 7 años","M",17,19,28,26,27,22,26,26,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ESCALANTE T.M.","ESCALANTE T.M.","Franja","6 y 7 años","F",12,12,24,15,18,13,21,16,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ESCALANTE T.M.","ESCALANTE T.M.","Franja","8 y 9 años","M",22,16,28,32,30,29,26,25,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ESCALANTE T.M.","ESCALANTE T.M.","Franja","8 y 9 años","F",24,26,22,27,26,25,21,24,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ESCALANTE T.M.","ESCALANTE T.M.","Franja","10 y 11 años","M",40,25,50,55,50,39,50,36,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ESCALANTE T.M.","ESCALANTE T.M.","Franja","10 y 11 años","F",26,41,40,39,38,40,39,46,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ESCALANTE T.M.","ESCALANTE T.M.","Franja","12 y 13 años","M",31,19,36,32,38,41,31,35,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ESCALANTE T.M.","ESCALANTE T.M.","Franja","12 y 13 años","F",25,24,31,32,34,34,33,35,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ESCALANTE T.M.","ESCALANTE T.M.","Personal","Delegados",null,6,6,6,6,6,6,6,7,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ESCALANTE T.M.","ESCALANTE T.M.","Personal","Profesores",null,16,16,16,16,16,16,16,16,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ESCALANTE T.M.","ESCALANTE T.M.","Personal","Enfermeras y guardavidas",null,1,1,1,1,1,1,1,1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ESCALANTE T.M.","ESCALANTE T.M.","Personal","Choferes",null,3,3,3,3,3,3,3,3,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ESCALANTE T.T.","ESCALANTE T.T.","Franja","4 y 5 años","M",6,8,11,8,10,8,6,8,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ESCALANTE T.T.","ESCALANTE T.T.","Franja","4 y 5 años","F",5,5,5,6,5,4,3,3,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ESCALANTE T.T.","ESCALANTE T.T.","Franja","6 y 7 años","M",13,15,15,13,14,9,13,11,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ESCALANTE T.T.","ESCALANTE T.T.","Franja","6 y 7 años","F",16,12,16,13,15,15,10,10,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ESCALANTE T.T.","ESCALANTE T.T.","Franja","8 y 9 años","M",15,19,21,25,23,20,24,16,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ESCALANTE T.T.","ESCALANTE T.T.","Franja","8 y 9 años","F",25,25,23,21,24,18,26,30,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ESCALANTE T.T.","ESCALANTE T.T.","Franja","10 y 11 años","M",13,22,26,25,21,22,18,25,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ESCALANTE T.T.","ESCALANTE T.T.","Franja","10 y 11 años","F",20,12,11,11,13,11,12,12,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ESCALANTE T.T.","ESCALANTE T.T.","Franja","12 y 13 años","M",20,12,16,11,13,13,11,8,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ESCALANTE T.T.","ESCALANTE T.T.","Franja","12 y 13 años","F",29,18,18,19,22,20,21,17,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ESCALANTE T.T.","ESCALANTE T.T.","Personal","Delegados",null,4,4,4,4,4,4,4,4,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ESCALANTE T.T.","ESCALANTE T.T.","Personal","Profesores",null,16,16,16,16,16,16,16,16,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ESCALANTE T.T.","ESCALANTE T.T.","Personal","Enfermeras y guardavidas",null,2,2,2,2,2,2,2,2,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ESCALANTE T.T.","ESCALANTE T.T.","Personal","Choferes",null,1,1,1,1,1,1,1,1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ADOLESCENTES","ADOLESCENTES","Franja","14 años","M",9,7,6,11,11,5,13,9,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ADOLESCENTES","ADOLESCENTES","Franja","14 años","F",2,3,3,4,4,3,8,4,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ADOLESCENTES","ADOLESCENTES","Franja","15 años","M",8,8,7,8,10,8,6,15,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ADOLESCENTES","ADOLESCENTES","Franja","15 años","F",3,3,5,4,1,0,3,4,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ADOLESCENTES","ADOLESCENTES","Franja","16 años","M",8,3,8,6,4,8,14,15,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ADOLESCENTES","ADOLESCENTES","Franja","16 años","F",4,2,3,4,2,2,3,3,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ADOLESCENTES","ADOLESCENTES","Franja","17 años","M",8,3,8,6,4,6,7,7,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ADOLESCENTES","ADOLESCENTES","Franja","17 años","F",6,4,4,1,0,6,3,3,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ADOLESCENTES","ADOLESCENTES","Personal","Profesores",null,6,5,5,5,5,5,5,5,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ADOLESCENTES","ADOLESCENTES","Personal","Enfermeras y guardavidas",null,1,1,1,1,1,1,1,1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["BARRERAS","BARRERAS","Franja","Grupo 1","M",18,19,19,18,18,17,18,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["BARRERAS","BARRERAS","Franja","Grupo 1","F",8,7,8,9,9,10,7,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["BARRERAS","BARRERAS","Franja","Grupo 2","M",7,7,6,10,0,8,9,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["BARRERAS","BARRERAS","Franja","Grupo 2","F",8,7,9,9,0,9,8,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["BARRERAS","BARRERAS","Franja","Grupo 3","M",7,6,10,8,8,7,8,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["BARRERAS","BARRERAS","Franja","Grupo 3","F",2,2,2,1,1,0,2,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["BARRERAS","BARRERAS","Personal","Profesores",null,22,22,22,22,22,22,22,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ADEL","ADEL","Parada","B° Colonia Escalante: Neveu 644 esq Luther King","M",1,1,2,4,0,0,5,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ADEL","ADEL","Parada","B° Colonia Escalante: Neveu 644 esq Luther King","F",0,1,3,0,3,1,0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ADEL","ADEL","Parada","B° Comercio: Guatraché esquina San Luis.","M",2,2,0,1,0,3,2,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ADEL","ADEL","Parada","B° Comercio: Guatraché esquina San Luis.","F",5,3,0,1,4,4,3,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ADEL","ADEL","Parada","B° Esperanza: Toscano Sur y Cavero ( tiene que arrancar porque sube delegada) PISO BAJO","M",3,3,2,0,1,0,3,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ADEL","ADEL","Parada","B° Esperanza: Toscano Sur y Cavero ( tiene que arrancar porque sube delegada) PISO BAJO","F",1,1,2,1,3,0,3,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ADEL","ADEL","Parada","B° Fonavi 42: Pestalozzi 1933 esq Unanue","M",3,5,4,1,0,3,3,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ADEL","ADEL","Parada","B° Fonavi 42: Pestalozzi 1933 esq Unanue","F",1,1,0,3,4,0,3,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ADEL","ADEL","Parada","B° Plan 5000: (Comedor) Bertera y Acha","M",3,1,2,4,3,2,5,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ADEL","ADEL","Parada","B° Plan 5000: (Comedor) Bertera y Acha","F",2,3,2,1,1,1,5,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ADEL","ADEL","Parada","B° Salta 1363, entre Malvinas Argentinas y Asunción del Paraguay","M",4,5,1,0,3,1,3,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ADEL","ADEL","Parada","B° Salta 1363, entre Malvinas Argentinas y Asunción del Paraguay","F",1,4,2,1,3,0,0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ADEL","ADEL","Parada","B° Villa Germinal: Errecalde 1408 esq Italia","M",2,1,5,1,1,2,2,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ADEL","ADEL","Parada","B° Villa Germinal: Errecalde 1408 esq Italia","F",4,0,5,3,3,5,5,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ADEL","ADEL","Parada","B° Villa Parque: Catriló 2254 esq Utracán","M",1,4,1,3,2,3,5,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ADEL","ADEL","Parada","B° Villa Parque: Catriló 2254 esq Utracán","F",0,5,0,1,2,4,4,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ADEL","ADEL","Parada","B° Villa Santillán: Pje. Crucero Gral. Belgrano 1498 esq Pestalozzi","M",0,4,4,1,4,3,4,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ADEL","ADEL","Parada","B° Villa Santillán: Pje. Crucero Gral. Belgrano 1498 esq Pestalozzi","F",2,1,4,2,4,1,0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ADEL","ADEL","Parada","B° Zona Norte: Caseros 1298, esq Chacabuco","M",1,1,3,0,2,0,1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ADEL","ADEL","Parada","B° Zona Norte: Caseros 1298, esq Chacabuco","F",1,1,4,1,2,2,5,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ADEL","ADEL","Parada","PARTICULARES","M",0,1,2,2,3,1,1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ADEL","ADEL","Parada","PARTICULARES","F",2,5,3,1,4,2,1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["LAGUNA","LAGUNA x BARRIO","Parada","B° Anania: Posta de Yatasto y Río de la Plata","M",5,5,18,12,21,17,19,8,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["LAGUNA","LAGUNA x BARRIO","Parada","B° Anania: Posta de Yatasto y Río de la Plata","F",20,7,17,18,9,14,14,26,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["LAGUNA","LAGUNA x BARRIO","Parada","B° Butaló: Polideportivo Butaló, Alvarez 348","M",8,9,20,22,26,13,10,11,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["LAGUNA","LAGUNA x BARRIO","Parada","B° Butaló: Polideportivo Butaló, Alvarez 348","F",10,13,20,8,10,18,11,25,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["LAGUNA","LAGUNA x BARRIO","Parada","B° Las Rosas: Emilio Cívit y Vicente López","M",8,18,23,13,24,20,8,8,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["LAGUNA","LAGUNA x BARRIO","Parada","B° Las Rosas: Emilio Cívit y Vicente López","F",15,13,23,20,6,6,21,12,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["LAGUNA","LAGUNA x BARRIO","Parada","B° Los Hornos: Escuela n° 97 Av. Uruguay S/N a 100 mts Luis Labate","M",16,11,10,10,10,8,24,26,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["LAGUNA","LAGUNA x BARRIO","Parada","B° Los Hornos: Escuela n° 97 Av. Uruguay S/N a 100 mts Luis Labate","F",11,6,11,23,16,5,18,10,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["LAGUNA","LAGUNA x BARRIO","Parada","B° Obreros de la Construcción: Catriel sur entre Maestros puntanos y Quinquela Martin","M",7,11,15,14,21,6,13,22,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["LAGUNA","LAGUNA x BARRIO","Parada","B° Obreros de la Construcción: Catriel sur entre Maestros puntanos y Quinquela Martin","F",21,18,24,18,12,13,10,24,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["LAGUNA","LAGUNA x BARRIO","Parada","B° Plan 3000: Alemania y Beto Lara","M",23,11,10,7,17,5,8,24,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["LAGUNA","LAGUNA x BARRIO","Parada","B° Plan 3000: Alemania y Beto Lara","F",17,8,17,25,23,20,15,21,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["LAGUNA","LAGUNA x BARRIO","Parada","B° Regazzolli: Pasaje 17 de Octubre, José Luro casa 64","M",19,6,22,20,7,6,20,27,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["LAGUNA","LAGUNA x BARRIO","Parada","B° Regazzolli: Pasaje 17 de Octubre, José Luro casa 64","F",14,15,28,15,21,10,7,15,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["LAGUNA","LAGUNA x BARRIO","Parada","B° Rio Atuel: Polideportivo Rio Atuel, calle Cavero entre Constituyentes y Schmidth","M",21,15,23,20,24,22,23,18,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["LAGUNA","LAGUNA x BARRIO","Parada","B° Rio Atuel: Polideportivo Rio Atuel, calle Cavero entre Constituyentes y Schmidth","F",23,11,16,7,19,15,9,17,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["LAGUNA","LAGUNA x BARRIO","Parada","B° Sur Plan 5000: Bertera 2000 esquina General Acha","M",18,14,10,9,22,8,19,17,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["LAGUNA","LAGUNA x BARRIO","Parada","B° Sur Plan 5000: Bertera 2000 esquina General Acha","F",15,11,19,26,16,10,10,13,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["LAGUNA","LAGUNA x BARRIO","Parada","B° Villa Elisa: Vaira 2440 villa Elisa entre durango y grzesik","M",12,7,14,6,23,14,19,12,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["LAGUNA","LAGUNA x BARRIO","Parada","B° Villa Elisa: Vaira 2440 villa Elisa entre durango y grzesik","F",12,18,24,17,24,19,25,23,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["LAGUNA","LAGUNA x BARRIO","Parada","B° Villa Germinal: comedor Errecalde 1408","M",14,9,22,15,8,14,13,10,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["LAGUNA","LAGUNA x BARRIO","Parada","B° Villa Germinal: comedor Errecalde 1408","F",12,14,14,19,9,9,14,25,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["LAGUNA","LAGUNA x BARRIO","Parada","B° Villa Parque: Biblioteca (Hucal 300 esquina Conhello)","M",9,17,27,18,16,14,12,12,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["LAGUNA","LAGUNA x BARRIO","Parada","B° Villa Parque: Biblioteca (Hucal 300 esquina Conhello)","F",23,15,8,18,24,20,7,6,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["LAGUNA","LAGUNA x BARRIO","Parada","B° Villa Santillán: Wilde 950 esquina Pasaje Crucero General Belgrano","M",13,8,8,15,22,21,13,8,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["LAGUNA","LAGUNA x BARRIO","Parada","B° Villa Santillán: Wilde 950 esquina Pasaje Crucero General Belgrano","F",7,13,16,24,18,21,12,12,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["LAGUNA","LAGUNA x BARRIO","Parada","B° Zona Norte: Antártida Argentina y Gobernador Duval (Club Argentino)","M",16,5,14,9,22,20,14,19,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["LAGUNA","LAGUNA x BARRIO","Parada","B° Zona Norte: Antártida Argentina y Gobernador Duval (Club Argentino)","F",7,16,17,17,9,8,19,11,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["LAGUNA","LAGUNA x BARRIO","Parada","B° Zona Oeste Quintas: Asunción del Paraguay 1800 esquina Posta de Yatasto","M",16,12,28,6,9,13,13,12,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["LAGUNA","LAGUNA x BARRIO","Parada","B° Zona Oeste Quintas: Asunción del Paraguay 1800 esquina Posta de Yatasto","F",15,17,19,22,18,12,16,9,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["LAGUNA","LAGUNA x BARRIO","Parada","PARTICULARES","M",23,9,6,20,8,12,11,6,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["LAGUNA","LAGUNA x BARRIO","Parada","PARTICULARES","F",34,25,44,24,22,26,39,43,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ESCALANTE T.M.","ESC. T.M. x BARRIO","Parada","B° Ara San Juan: Grassi esquina San José","M",12,16,19,24,18,8,22,18,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ESCALANTE T.M.","ESC. T.M. x BARRIO","Parada","B° Ara San Juan: Grassi esquina San José","F",21,9,27,31,17,24,21,23,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ESCALANTE T.M.","ESC. T.M. x BARRIO","Parada","B° Esperanza: Cavero Esquina Toscano Sur (Plaza Antonio Skara)","M",16,18,29,19,36,9,16,6,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ESCALANTE T.M.","ESC. T.M. x BARRIO","Parada","B° Esperanza: Cavero Esquina Toscano Sur (Plaza Antonio Skara)","F",6,21,13,9,17,19,12,20,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ESCALANTE T.M.","ESC. T.M. x BARRIO","Parada","B° Mandela: Corona Martinez esquina Andreotti (cancha de fútbol)","M",18,5,11,25,9,15,19,23,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ESCALANTE T.M.","ESC. T.M. x BARRIO","Parada","B° Mandela: Corona Martinez esquina Andreotti (cancha de fútbol)","F",22,5,12,17,33,13,9,21,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ESCALANTE T.M.","ESC. T.M. x BARRIO","Parada","B° Nestor Kirchner: Gaich y Blanco Encalada","M",22,13,11,21,14,20,23,26,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ESCALANTE T.M.","ESC. T.M. x BARRIO","Parada","B° Nestor Kirchner: Gaich y Blanco Encalada","F",10,21,27,33,13,8,21,19,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ESCALANTE T.M.","ESC. T.M. x BARRIO","Parada","B° Pueblos Originarios: Apostol Juan y Enriqueta Schmidt","M",8,13,23,23,17,28,17,8,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ESCALANTE T.M.","ESC. T.M. x BARRIO","Parada","B° Pueblos Originarios: Apostol Juan y Enriqueta Schmidt","F",22,9,10,26,10,25,15,7,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ESCALANTE T.M.","ESC. T.M. x BARRIO","Parada","B° Santa María de las Pampas: (La Ferrere casi Selva Norte)","M",16,12,29,9,16,10,21,19,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ESCALANTE T.M.","ESC. T.M. x BARRIO","Parada","B° Santa María de las Pampas: (La Ferrere casi Selva Norte)","F",14,16,29,12,26,26,16,26,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ESCALANTE T.M.","ESC. T.M. x BARRIO","Parada","PARTICULARES","M",9,15,26,14,15,24,25,14,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ESCALANTE T.M.","ESC. T.M. x BARRIO","Parada","PARTICULARES","F",20,23,12,14,37,27,27,22,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ESCALANTE T.T.","ESC. T.T. x BARRIO","Parada","B° Escondido: entrada al barrio (caldén) Ghandi 550, esquina Martín Luther King","M",6,11,5,6,9,9,12,15,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ESCALANTE T.T.","ESC. T.T. x BARRIO","Parada","B° Escondido: entrada al barrio (caldén) Ghandi 550, esquina Martín Luther King","F",6,16,15,8,6,13,18,8,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ESCALANTE T.T.","ESC. T.T. x BARRIO","Parada","B° Fonavi 42: Pestalozzi y General Acha","M",15,16,8,13,13,13,12,5,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ESCALANTE T.T.","ESC. T.T. x BARRIO","Parada","B° Fonavi 42: Pestalozzi y General Acha","F",10,7,15,16,20,8,11,10,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ESCALANTE T.T.","ESC. T.T. x BARRIO","Parada","B° Heroes de Malvinas, Ramona Pereyra y Calo","M",10,15,10,9,20,6,7,17,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ESCALANTE T.T.","ESC. T.T. x BARRIO","Parada","B° Heroes de Malvinas, Ramona Pereyra y Calo","F",14,7,16,12,11,9,11,5,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ESCALANTE T.T.","ESC. T.T. x BARRIO","Parada","B° Mataderos: Congreso entre Sequeira y Circunvalación","M",7,13,17,17,19,11,10,18,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ESCALANTE T.T.","ESC. T.T. x BARRIO","Parada","B° Mataderos: Congreso entre Sequeira y Circunvalación","F",23,11,15,21,19,17,11,15,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ESCALANTE T.T.","ESC. T.T. x BARRIO","Parada","B° Villa Uhalde: Rio Bermejo y Tomás Mason","M",23,16,7,14,6,10,12,16,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ESCALANTE T.T.","ESC. T.T. x BARRIO","Parada","B° Villa Uhalde: Rio Bermejo y Tomás Mason","F",7,5,13,10,6,6,21,8,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ESCALANTE T.T.","ESC. T.T. x BARRIO","Parada","PARTICULARES","M",15,17,13,6,16,18,8,5,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1],["ESCALANTE T.T.","ESC. T.T. x BARRIO","Parada","PARTICULARES","F",26,14,28,20,15,20,11,18,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1]]}};
+
+const COL_ORDER = ['LAGUNA','ESCALANTE T.M.','ESCALANTE T.T.','ADOLESCENTES','BARRERAS','ADEL'];
+const COL_NAME = {
+  'LAGUNA':'Laguna Don Tomás','ESCALANTE T.M.':'Escalante · Mañana','ESCALANTE T.T.':'Escalante · Tarde',
+  'ADOLESCENTES':'Adolescentes','BARRERAS':'Eliminación de Barreras','ADEL':'ADEL · Personas Mayores'};
+const COL_COLOR = {'LAGUNA':'#153B79','ESCALANTE T.M.':'#4A72C4','ESCALANTE T.T.':'#9BB4E3','ADOLESCENTES':'#EC0E6B','BARRERAS':'#F37BA9','ADEL':'#7A5AA6'};
+const DOW = ['dom','lun','mar','mié','jue','vie','sáb'];
+
+const qs = new URLSearchParams(location.search);
+const SHEET_ID = (qs.get('id') || CONFIG.SHEET_ID || '').trim();
+const DEMO_MODE = !SHEET_ID;
+const nf = new Intl.NumberFormat('es-AR');
+const nf1 = new Intl.NumberFormat('es-AR',{maximumFractionDigits:1});
+const nf2 = new Intl.NumberFormat('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+let S = { days:[], byCol:{}, meta:{}, margen:1.1, detail:[], sel:null, lastOk:null, openCol:null, tab:'franjas' };
+let charts = {};
+
+/* ---------- data loading (Google Sheets gviz, JSONP: works from any site) ---------- */
+function gviz(sheet){
+  return new Promise((resolve, reject) => {
+    const cb = '__gv' + Math.random().toString(36).slice(2);
+    const s = document.createElement('script');
+    const t = setTimeout(() => { done(); reject(new Error('Tiempo de espera agotado')); }, 20000);
+    function done(){ clearTimeout(t); delete window[cb]; s.remove(); }
+    window[cb] = resp => {
+      done();
+      if (!resp || resp.status === 'error') {
+        const m = resp && resp.errors && resp.errors[0] ? (resp.errors[0].detailed_message || resp.errors[0].message) : 'Error de Google Sheets';
+        return reject(new Error(m));
+      }
+      const cols = resp.table.cols.map(c => (c.label || c.id || '').trim());
+      const rows = resp.table.rows.map(r => (r.c || []).map(c => c ? c.v : null));
+      resolve({cols, rows});
+    };
+    s.onerror = () => { done(); reject(new Error('No se pudo conectar con Google Sheets')); };
+    s.src = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(SHEET_ID)}/gviz/tq?tqx=out:json;responseHandler:${cb}&headers=1&sheet=${encodeURIComponent(sheet)}&_=${Date.now()}`;
+    document.head.appendChild(s);
+  });
+}
+
+function ingest(diario, detalle){
+  const ix = {}; diario.cols.forEach((c,i)=>ix[c]=i);
+  const num = v => (typeof v === 'number' && v >= 0) ? v : null;
+  const days = new Map(), byCol = {}, meta = {};
+  let margen = 1.1;
+  for (const r of diario.rows){
+    const col = r[ix.colonia], dia = r[ix.dia], fecha = r[ix.fecha];
+    if (!col || typeof dia !== 'number') continue;
+    const iso = typeof fecha === 'string' ? fecha : `2027-01-${String(dia).padStart(2,'0')}`;
+    days.set(dia, iso);
+    const part = num(r[ix.participantes]);
+    (byCol[col] ||= {})[dia] = { part, pers: part==null ? null : num(r[ix.personal]), com:num(r[ix.comidas]), bar:num(r[ix.por_barrio]) };
+    if (!meta[col]) meta[col] = { titulo:r[ix.titulo]||'', p26:r[ix.prom26_part], c26:r[ix.prom26_comidas] };
+    if (typeof r[ix.margen] === 'number') margen = r[ix.margen];
+  }
+  const dix = {}; detalle.cols.forEach((c,i)=>dix[c]=i);
+  const dcols = detalle.cols.filter(c => /^d\d\d$/.test(c));
+  const det = [];
+  for (const r of detalle.rows){
+    if (!r[dix.tipo]) continue;
+    const vals = {};
+    dcols.forEach(c => vals[+c.slice(1)] = num(r[dix[c]]));
+    det.push({ col:r[dix.colonia], hoja:r[dix.hoja], tipo:r[dix.tipo], grupo:r[dix.grupo], sexo:r[dix.sexo]||'', vals });
+  }
+  S.days = [...days.entries()].sort((a,b)=>a[0]-b[0]).map(([d,iso]) => ({d, iso, date:new Date(iso+'T12:00:00')}));
+  S.byCol = byCol; S.meta = meta; S.margen = margen; S.detail = det;
+}
+
+async function load(manual){
+  const btn = $('#btnRefresh'); btn.classList.add('spin');
+  try{
+    if (DEMO_MODE){
+      ingest(DEMO.diario, DEMO.detalle);
+    } else {
+      const [d, t] = await Promise.all([gviz('PANEL_DIARIO'), gviz('PANEL_DETALLE')]);
+      ingest(d, t);
+    }
+    S.lastOk = new Date();
+    $('#bErr').classList.remove('show');
+    setLive(DEMO_MODE ? 'off' : 'ok');
+    if (S.sel == null) S.sel = pickDefaultDay();
+    render();
+  } catch(e){
+    console.warn(e);
+    $('#bErrTxt').innerHTML = `<b>No se pudieron leer los datos.</b> ${esc(e.message)}. Verificá que la planilla esté compartida como <b>“Cualquier persona con el enlace · Lector”</b> y que existan las hojas PANEL_DIARIO y PANEL_DETALLE.` + (S.lastOk ? ' Se muestran los últimos datos recibidos.' : '');
+    $('#bErr').classList.add('show');
+    setLive('err');
+  } finally { setTimeout(()=>btn.classList.remove('spin'), 400); }
+}
+
+function setLive(state){
+  const dot = $('#dot'), t = $('#liveTxt');
+  dot.className = 'dot' + (state==='off' ? ' off' : state==='err' ? ' err' : '');
+  const hh = S.lastOk ? S.lastOk.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'}) : '';
+  t.textContent = state==='off' ? 'Demo' : state==='err' ? (S.lastOk ? `Sin conexión · ${hh}` : 'Sin conexión') : `En vivo · ${hh}`;
+}
+
+/* ---------- helpers ---------- */
+const todayISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+const cols = () => COL_ORDER.filter(c => S.byCol[c]).concat(Object.keys(S.byCol).filter(c => !COL_ORDER.includes(c)));
+const rec = (c, d) => (S.byCol[c] && S.byCol[c][d]) || {};
+const loaded = (c, d) => rec(c,d).part != null;
+const dayHasData = d => cols().some(c => loaded(c,d));
+const dayLoadedCount = d => cols().filter(c => loaded(c,d)).length;
+const sumBy = (d, k, only) => cols().reduce((a,c)=>{ const v = rec(c,d)[k]; return (only && !only(c)) ? a : a + (v||0); }, 0);
+function ratio(c, d){ const r = rec(c,d); if (r.com == null || r.part == null) return null; const p = r.part + (r.pers||0); return p > 0 ? r.com/p : null; }
+function ratioCls(v){ if (v == null) return ''; if (v > S.margen) return 'bad'; if (v < 1) return 'warn'; return ''; }
+function parseTitulo(t){
+  const [l1='', l2=''] = String(t||'').split(/\n/);
+  const hor = (l1.split(' - ')[1] || '').replace(/\s*HS\s*$/i,' hs').trim();
+  return { horario:hor, coord:l2.trim() };
+}
+function pct(a, b){ if (!b) return null; return (a/b - 1); }
+function deltaPill(v){
+  if (v == null || !isFinite(v)) return '';
+  const p = Math.round(v*100);
+  const cls = p > 0 ? 'up' : p < 0 ? 'down' : '';
+  return `<span class="pill ${cls}">${p>0?'▲':p<0?'▼':'='} ${Math.abs(p)}% vs 2026</span>`;
+}
+function pickDefaultDay(){
+  const t = todayISO();
+  const urlDia = +qs.get('dia');
+  if (urlDia && S.days.some(x=>x.d===urlDia)) return urlDia;
+  const exact = S.days.find(x => x.iso === t);
+  if (exact) return exact.d;
+  const withData = S.days.filter(x => dayHasData(x.d));
+  if (withData.length) return withData[withData.length-1].d;
+  return S.days.length ? S.days[0].d : null;
+}
+const fmtDayLong = o => { const s = o.date.toLocaleDateString('es-AR',{weekday:'long', day:'numeric', month:'long'}); return s.charAt(0).toUpperCase() + s.slice(1); };
+
+/* ---------- render ---------- */
+function render(){
+  renderStrip(); renderKpis(); renderAlerts(); renderCols(); renderCharts(); renderAcc();
+  if (S.openCol) openSheet(S.openCol, true);
+}
+
+function renderStrip(){
+  const t = todayISO(); let prevWeek = null; let html = '';
+  for (const o of S.days){
+    const wk = Math.floor((o.date - new Date('2027-01-04T12:00:00'))/(7*864e5));
+    if (prevWeek != null && wk !== prevWeek) html += '<span class="week"></span>';
+    prevWeek = wk;
+    const n = dayLoadedCount(o.d), all = cols().length;
+    const cls = ['day', o.d===S.sel?'sel':'', o.iso===t?'today':'', n===all?'has':n>0?'part':'', (o.iso>t && n===0)?'future':''].join(' ');
+    html += `<button class="${cls}" data-d="${o.d}" title="${n} de ${all} colonias cargadas"><small>${o.iso===t?'hoy':DOW[o.date.getDay()]}</small><b>${o.d}</b><i></i></button>`;
+  }
+  const strip = $('#strip'); strip.innerHTML = html;
+  strip.querySelectorAll('.day').forEach(b => b.onclick = () => { S.sel = +b.dataset.d; render(); });
+  const el = strip.querySelector('.sel'); if (el) el.scrollIntoView({inline:'center', block:'nearest', behavior: S._stripDone ? 'smooth':'auto'});
+  S._stripDone = true;
+}
+
+function renderKpis(){
+  const d = S.sel, o = S.days.find(x=>x.d===d);
+  const n = dayLoadedCount(d), all = cols().length;
+  $('#dayLabel').innerHTML = o ? `<b>${fmtDayLong(o)}</b> · ${n} de ${all} colonias cargadas` : '';
+  const isL = c => loaded(c,d);
+  const part = sumBy(d,'part'), pers = sumBy(d,'pers'), com = sumBy(d,'com');
+  const p26 = cols().filter(isL).reduce((a,c)=>a+(+S.meta[c].p26||0),0);
+  const c26 = cols().filter(c=>rec(c,d).com!=null).reduce((a,c)=>a+(+S.meta[c].c26||0),0);
+  const withBoth = cols().filter(c => rec(c,d).com!=null && rec(c,d).part!=null);
+  const comB = withBoth.reduce((a,c)=>a+rec(c,d).com,0), pB = withBoth.reduce((a,c)=>a+rec(c,d).part+(rec(c,d).pers||0),0);
+  const r = pB ? comB/pB : null, rc = ratioCls(r);
+  const accDays = S.days.filter(x=>dayHasData(x.d)).length;
+  const k = (cls, h, v, s) => `<div class="kpi ${cls}"><h3>${h}</h3><div class="v">${v}</div><div class="s">${s}</div></div>`;
+  $('#kpis').innerHTML =
+    k('', 'Participantes', n ? nf.format(part) : '—', n ? deltaPill(pct(part,p26)) || '' : '<span class="pill mute">Sin cargar</span>') +
+    k('', 'Personal', n ? nf.format(pers) : '—', 'Delegados, profes, enfermería, choferes') +
+    k('m', 'Comidas', c26 ? nf.format(com) : '—', c26 ? deltaPill(pct(com,c26)) : '<span class="pill mute">Sin cargar</span>') +
+    k('m', 'Comidas por persona', r!=null ? nf2.format(r) : '—', r!=null ? (rc==='bad' ? `<span class="pill bad">Sobran · margen ${nf2.format(S.margen)}</span>` : rc==='warn' ? '<span class="pill warn">Faltan comidas</span>' : '<span class="pill ok">Dentro del margen</span>') : `${accDays} días con datos`);
+}
+
+function renderAlerts(){
+  const d = S.sel, o = S.days.find(x=>x.d===d); if (!o) return;
+  const started = o.iso <= todayISO() || dayHasData(d);
+  const A = [];
+  if (!started){
+    A.push(['info','i',`Día todavía no comenzado. Las colonias cargan sus datos durante la jornada.`]);
+  } else {
+    const miss = cols().filter(c => !loaded(c,d));
+    if (miss.length) A.push(['warn','!',`<b>Sin cargar asistencia:</b> ${miss.map(c=>esc(COL_NAME[c]||c)).join(', ')}.`]);
+    for (const c of cols()){
+      const r = rec(c,d), nm = esc(COL_NAME[c]||c);
+      if (r.part!=null && r.com==null) A.push(['warn','!',`<b>${nm}:</b> cargó asistencia pero no las comidas.`]);
+      const q = ratio(c,d);
+      if (q!=null && q > S.margen) A.push(['bad','↑',`<b>${nm}:</b> ${nf2.format(q)} comidas por persona (${nf.format(r.com)} comidas para ${nf.format(r.part+(r.pers||0))} personas). Sobran ≈ ${nf.format(Math.round(r.com-(r.part+(r.pers||0))))}.`]);
+      else if (q!=null && q < 1) A.push(['warn','↓',`<b>${nm}:</b> ${nf2.format(q)} comidas por persona: faltan ≈ ${nf.format(Math.round((r.part+(r.pers||0))-r.com))} comidas.`]);
+      if (r.part!=null && r.bar!=null && r.part !== r.bar) A.push(['bad','≠',`<b>${nm}:</b> por grupo ${nf.format(r.part)} y por barrio ${nf.format(r.bar)} (diferencia ${r.part-r.bar>0?'+':''}${nf.format(r.part-r.bar)}). Revisar la carga.`]);
+    }
+    if (!A.length) A.push(['ok','✓','Todo en orden: todas las colonias cargaron y no hay diferencias.']);
+  }
+  const bad = A.filter(a=>a[0]==='bad'||a[0]==='warn').length;
+  $('#alertCount').textContent = bad ? `${bad} para revisar` : '';
+  $('#alerts').innerHTML = A.map(([c,ic,t]) => `<div class="alert ${c}"><span class="ic">${ic}</span><div>${t}</div></div>`).join('');
+}
+
+function spark(c){
+  const vals = S.days.map(x => rec(c,x.d).part);
+  const max = Math.max(1, ...vals.map(v=>v||0), +S.meta[c].p26||0);
+  const W = 300, H = 34, n = vals.length, gap = 3, bw = (W - gap*(n-1))/n;
+  const y26 = H - (S.meta[c].p26/max)*(H-2);
+  let s = `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">`;
+  vals.forEach((v,i) => {
+    const x = i*(bw+gap), sel = S.days[i].d === S.sel;
+    if (v==null){ s += `<rect x="${x}" y="${H-2}" width="${bw}" height="2" rx="1" fill="#DDE3EF"/>`; return; }
+    const h = Math.max(2,(v/max)*(H-2));
+    s += `<rect x="${x}" y="${H-h}" width="${bw}" height="${h}" rx="2" fill="${sel?'#EC0E6B':'#B8C6E6'}"/>`;
+  });
+  if (S.meta[c].p26) s += `<line x1="0" x2="${W}" y1="${y26}" y2="${y26}" stroke="#153B79" stroke-width="1" stroke-dasharray="3 3" opacity=".55"/>`;
+  return s + '</svg>';
+}
+
+function renderCols(){
+  const d = S.sel;
+  $('#cols').innerHTML = cols().map(c => {
+    const r = rec(c,d), m = S.meta[c], t = parseTitulo(m.titulo), q = ratio(c,d), qc = ratioCls(q);
+    const p26 = +m.p26 || 0, maxB = Math.max(p26*1.4, r.part||0, 1);
+    const status = r.part==null ? '<span class="pill mute">Sin cargar</span>' : (r.bar!=null && r.bar!==r.part) ? '<span class="pill bad">Revisar</span>' : '<span class="pill ok">Cargado</span>';
+    return `<button class="col" data-c="${esc(c)}">
+      <div class="top"><div><h4>${esc(COL_NAME[c]||c)}</h4><div class="meta">${esc(t.horario)}${t.coord?' · '+esc(t.coord):''}</div></div>${status}</div>
+      <div class="big">${r.part!=null?`<span class="n">${nf.format(r.part)}</span><span class="l">participantes</span>`:'<span class="na">Sin datos para este día</span>'}</div>
+      <div><div class="bar"><span style="width:${r.part!=null?Math.min(100,(r.part/maxB)*100):0}%"></span>${p26?`<em style="left:${(p26/maxB)*100}%"></em>`:''}</div>
+        <div class="barl"><span>${r.part!=null?deltaPill(pct(r.part,p26)):''}</span><span>Prom. 2026: ${nf1.format(p26)}</span></div></div>
+      <div class="minis">
+        <div class="mini"><small>Personal</small><b>${r.pers!=null?nf.format(r.pers):'—'}</b></div>
+        <div class="mini"><small>Comidas</small><b>${r.com!=null?nf.format(r.com):'—'}</b></div>
+        <div class="mini ${qc}"><small>Com./pers.</small><b>${q!=null?nf2.format(q):'—'}</b></div>
+      </div>
+      ${spark(c)}
+      <span class="more">Ver detalle →</span>
+    </button>`;
+  }).join('');
+  document.querySelectorAll('.col').forEach(b => b.onclick = () => openSheet(b.dataset.c));
+}
+
+function renderCharts(){
+  if (!window.Chart){ $('#evoSub').textContent = 'Gráficos no disponibles sin conexión'; return; }
+  const labels = S.days.map(x => `${DOW[x.date.getDay()]} ${x.d}`);
+  const p26 = cols().reduce((a,c)=>a+(+S.meta[c].p26||0),0);
+  const dsA = cols().map(c => ({ type:'bar', label:COL_NAME[c]||c, data:S.days.map(x=>rec(c,x.d).part), backgroundColor:COL_COLOR[c]||'#888', borderRadius:4, stack:'p', maxBarThickness:34 }));
+  dsA.push({ type:'line', label:'Prom. 2026', data:S.days.map(()=>p26), borderColor:'#EC0E6B', borderWidth:2, borderDash:[6,5], pointRadius:0, fill:false });
+  const base = {
+    responsive:true, maintainAspectRatio:false, animation:{duration:400},
+    plugins:{ legend:{display:false}, tooltip:{ mode:'index', intersect:false, callbacks:{ label: c => c.raw==null ? null : `${c.dataset.label}: ${nf.format(Math.round(c.raw))}` } } },
+    scales:{ x:{ grid:{display:false}, ticks:{ font:{family:'Montserrat',size:10,weight:'600'}, color:'#5B6785', maxRotation:0, autoSkip:true } },
+             y:{ beginAtZero:true, grid:{color:'#EEF1F7'}, border:{display:false}, ticks:{ font:{family:'Montserrat',size:10}, color:'#5B6785', callback:v=>nf.format(v) } } }
+  };
+  const optA = JSON.parse(JSON.stringify(base)); optA.scales.x.stacked = true; optA.scales.y.stacked = true;
+  optA.plugins.tooltip.callbacks = base.plugins.tooltip.callbacks;
+  optA.scales.y.ticks.callback = base.scales.y.ticks.callback;
+  optA.onClick = (e, els) => { if (els.length){ S.sel = S.days[els[0].index].d; render(); } };
+  if (charts.A){ charts.A.data.labels = labels; charts.A.data.datasets = dsA; charts.A.update(); }
+  else charts.A = new Chart($('#chA'), { data:{labels, datasets:dsA}, options:optA });
+  $('#legA').innerHTML = cols().map(c=>`<span><i style="background:${COL_COLOR[c]}"></i>${esc(COL_NAME[c]||c)}</span>`).join('') + '<span><i style="background:#EC0E6B;height:2px;border-radius:0"></i>Prom. 2026</span>';
+
+  const com = S.days.map(x => dayHasData(x.d) ? sumBy(x.d,'com') || null : null);
+  const per = S.days.map(x => dayHasData(x.d) ? sumBy(x.d,'part') + sumBy(x.d,'pers') : null);
+  const dsB = [
+    { type:'line', label:'Comidas', data:com, borderColor:'#EC0E6B', backgroundColor:'rgba(236,14,107,.10)', fill:true, tension:.35, pointRadius:3, pointBackgroundColor:'#EC0E6B', spanGaps:false },
+    { type:'line', label:'Personas', data:per, borderColor:'#153B79', backgroundColor:'rgba(21,59,121,.0)', tension:.35, pointRadius:3, pointBackgroundColor:'#153B79', spanGaps:false }];
+  const optB = JSON.parse(JSON.stringify(base)); optB.plugins.tooltip.callbacks = base.plugins.tooltip.callbacks; optB.scales.y.ticks.callback = base.scales.y.ticks.callback; optB.scales.y.beginAtZero = false;
+  if (charts.B){ charts.B.data.labels = labels; charts.B.data.datasets = dsB; charts.B.update(); }
+  else charts.B = new Chart($('#chB'), { data:{labels, datasets:dsB}, options:optB });
+  const nd = S.days.filter(x=>dayHasData(x.d)).length;
+  $('#evoSub').textContent = `${nd} de ${S.days.length} días con datos`;
+}
+
+function renderAcc(){
+  const dd = S.days.filter(x=>dayHasData(x.d)).map(x=>x.d);
+  if (!dd.length){ $('#tblAcc').innerHTML = '<tr><td class="empty">Todavía no hay días cargados.</td></tr>'; return; }
+  let h = '<tr><th>Colonia</th><th>Días</th><th>Prom. part.</th><th>Prom. 2026</th><th>Var.</th><th>Máx.</th><th>Mín.</th><th>Comidas</th><th>Com./pers.</th></tr>';
+  let T = {days:0, part:0, com:0, per:0, comB:0, p26:0};
+  for (const c of cols()){
+    const vs = dd.map(d=>rec(c,d).part).filter(v=>v!=null);
+    const coms = dd.map(d=>rec(c,d).com).filter(v=>v!=null);
+    const pers = dd.filter(d=>rec(c,d).com!=null && rec(c,d).part!=null).reduce((a,d)=>a+rec(c,d).part+(rec(c,d).pers||0),0);
+    const comB = dd.filter(d=>rec(c,d).com!=null && rec(c,d).part!=null).reduce((a,d)=>a+rec(c,d).com,0);
+    const avg = vs.length ? vs.reduce((a,b)=>a+b,0)/vs.length : null, p26 = +S.meta[c].p26||0;
+    const q = pers ? comB/pers : null, qc = ratioCls(q);
+    const v = pct(avg,p26);
+    h += `<tr><td>${esc(COL_NAME[c]||c)}</td><td>${vs.length}</td><td>${avg!=null?nf1.format(avg):'—'}</td><td>${nf1.format(p26)}</td>
+      <td>${v!=null?`<span class="pill ${v>0?'up':v<0?'down':''}">${v>0?'+':''}${Math.round(v*100)}%</span>`:'—'}</td>
+      <td>${vs.length?nf.format(Math.max(...vs)):'—'}</td><td>${vs.length?nf.format(Math.min(...vs)):'—'}</td>
+      <td>${coms.length?nf.format(coms.reduce((a,b)=>a+b,0)):'—'}</td><td>${q!=null?`<span class="pill ${qc||'mute'}">${nf2.format(q)}</span>`:'—'}</td></tr>`;
+    T.com += coms.reduce((a,b)=>a+b,0); T.per += pers; T.comB += comB; T.p26 += p26;
+  }
+  const full = dd.filter(d => dayLoadedCount(d) === cols().length);
+  const base = full.length ? full : dd;
+  const daily = base.map(d=>sumBy(d,'part'));
+  const ta = daily.reduce((a,b)=>a+b,0)/daily.length, tq = T.per ? T.comB/T.per : null;
+  h += `<tr class="tot"><td>TOTAL${full.length && full.length<dd.length ? ' <span style="font-weight:600;color:var(--ink2);font-size:11px">(días completos)</span>':''}</td><td>${base.length}</td><td>${nf1.format(ta)}</td><td>${nf1.format(T.p26)}</td><td></td><td>${nf.format(Math.max(...daily))}</td><td>${nf.format(Math.min(...daily))}</td><td>${nf.format(T.com)}</td><td>${tq!=null?nf2.format(tq):'—'}</td></tr>`;
+  $('#tblAcc').innerHTML = h;
+}
+
+/* ---------- detail sheet ---------- */
+function openSheet(c, keepTab){
+  S.openCol = c; if (!keepTab) S.tab = (c==='ADEL') ? 'paradas' : 'franjas';
+  const m = S.meta[c], t = parseTitulo(m.titulo), o = S.days.find(x=>x.d===S.sel);
+  $('#shT').textContent = COL_NAME[c] || c;
+  $('#shS').textContent = [t.horario, t.coord, o ? fmtDayLong(o) : ''].filter(Boolean).join(' · ');
+  const hasFr = S.detail.some(x=>x.col===c && x.tipo==='Franja');
+  const hasPa = S.detail.some(x=>x.col===c && x.tipo==='Parada');
+  const tabs = [hasFr && ['franjas','Por edad'], hasPa && ['paradas','Por parada'], ['dias','Día por día']].filter(Boolean);
+  if (!tabs.some(x=>x[0]===S.tab)) S.tab = tabs[0][0];
+  let html = `<div class="tabs">${tabs.map(([k,l])=>`<button data-t="${k}" class="${S.tab===k?'on':''}">${l}</button>`).join('')}</div>`;
+  html += `<div class="card">${S.tab==='franjas' ? detFranjas(c) : S.tab==='paradas' ? detParadas(c) : detDias(c)}</div>`;
+  $('#shB').innerHTML = html;
+  $('#shB').querySelectorAll('.tabs button').forEach(b => b.onclick = () => { S.tab = b.dataset.t; openSheet(c, true); });
+  $('#shB').querySelectorAll('tr[data-d]').forEach(tr => tr.onclick = () => { S.sel = +tr.dataset.d; render(); });
+  $('#ov').classList.add('show'); $('#sheet').classList.add('show');
+  document.body.style.overflow = 'hidden';
+}
+function closeSheet(){ S.openCol = null; $('#ov').classList.remove('show'); $('#sheet').classList.remove('show'); document.body.style.overflow = ''; }
+
+function groupMF(rows, d){
+  const out = []; const map = new Map();
+  for (const r of rows){
+    if (!map.has(r.grupo)){ const g = {grupo:r.grupo, M:null, F:null, T:null}; map.set(r.grupo, g); out.push(g); }
+    const g = map.get(r.grupo), v = r.vals[d];
+    if (r.sexo === 'M' || r.sexo === 'F') g[r.sexo] = v; else g.T = v;
+    if (r.sexo) g.T = (g.M==null && g.F==null) ? null : (g.M||0) + (g.F||0);
+  }
+  return out;
+}
+function detFranjas(c){
+  const d = S.sel;
+  const fr = groupMF(S.detail.filter(x=>x.col===c && x.tipo==='Franja'), d);
+  const pe = S.detail.filter(x=>x.col===c && x.tipo==='Personal');
+  if (!fr.some(g=>g.T!=null) && !pe.some(p=>p.vals[d]!=null)) return '<div class="empty">Sin datos cargados para este día.</div>';
+  const max = Math.max(1, ...fr.map(g=>g.T||0));
+  const tm = fr.reduce((a,g)=>a+(g.M||0),0), tf = fr.reduce((a,g)=>a+(g.F||0),0);
+  let h = `<div class="mf"><span><i style="background:var(--navy)"></i>Varones ${nf.format(tm)}</span><span><i style="background:var(--mag)"></i>Mujeres ${nf.format(tf)}</span></div>`;
+  h += fr.map(g => `<div class="prow"><div class="nm">${esc(g.grupo)}<small>${g.M!=null?'V '+nf.format(g.M):''}${g.F!=null?' · M '+nf.format(g.F):''}</small></div><div class="vv">${g.T!=null?nf.format(g.T):'—'}</div>
+    <div class="split" style="width:${((g.T||0)/max)*100}%"><span style="width:${g.T?(g.M||0)/g.T*100:0}%;background:var(--navy)"></span><span style="width:${g.T?(g.F||0)/g.T*100:0}%;background:var(--mag)"></span></div></div>`).join('');
+  if (pe.length){
+    h += `<h3 style="margin:16px 0 4px">Personal</h3>` + pe.map(p => `<div class="prow"><div class="nm">${esc(p.grupo)}</div><div class="vv">${p.vals[d]!=null?nf.format(p.vals[d]):'—'}</div></div>`).join('');
+  }
+  return h;
+}
+function detParadas(c){
+  const d = S.sel;
+  const pa = groupMF(S.detail.filter(x=>x.col===c && x.tipo==='Parada'), d);
+  if (!pa.some(g=>g.T!=null)) return '<div class="empty">Sin datos por parada para este día.</div>';
+  const tot = pa.reduce((a,g)=>a+(g.T||0),0), max = Math.max(1,...pa.map(g=>g.T||0));
+  pa.sort((a,b)=>(b.T??-1)-(a.T??-1));
+  const split = s => { const i = s.indexOf(':'); return i>0 ? [s.slice(0,i), s.slice(i+1).trim()] : [s,'']; };
+  return `<div class="mf"><span>Total por paradas: <b style="color:var(--ink)">${nf.format(tot)}</b></span></div>` + pa.map(g => { const [n, dir] = split(g.grupo);
+    return `<div class="prow"><div class="nm">${esc(n)}${dir?`<small>${esc(dir)}</small>`:''}</div><div class="vv">${g.T!=null?nf.format(g.T):'—'}<small>${g.T!=null&&tot?Math.round(g.T/tot*100)+'%':''}</small></div>
+    <div class="pb"><span style="width:${((g.T||0)/max)*100}%"></span></div></div>`; }).join('');
+}
+function detDias(c){
+  let h = '<div class="tscroll"><table class="tbl"><tr><th>Día</th><th>Part.</th><th>Personal</th><th>Comidas</th><th>Com./pers.</th><th>Por barrio</th></tr>';
+  for (const o of S.days){
+    const r = rec(c,o.d), q = ratio(c,o.d), qc = ratioCls(q);
+    if (r.part==null && r.com==null && o.iso > todayISO()) continue;
+    h += `<tr data-d="${o.d}" class="${o.d===S.sel?'sel':''}" style="cursor:pointer"><td>${DOW[o.date.getDay()]} ${o.d}</td>
+      <td class="${r.part==null?'na':''}">${r.part!=null?nf.format(r.part):'—'}</td><td class="${r.pers==null?'na':''}">${r.pers!=null?nf.format(r.pers):'—'}</td>
+      <td class="${r.com==null?'na':''}">${r.com!=null?nf.format(r.com):'—'}</td><td>${q!=null?`<span class="pill ${qc||'mute'}">${nf2.format(q)}</span>`:'<span style="color:#B0B8CC">—</span>'}</td>
+      <td>${r.bar!=null?(r.bar!==r.part&&r.part!=null?`<span class="pill bad">${nf.format(r.bar)}</span>`:nf.format(r.bar)):'<span style="color:#B0B8CC">—</span>'}</td></tr>`;
+  }
+  return h + '</table></div>';
+}
+
+/* ---------- boot ---------- */
+$('#ov').onclick = closeSheet; $('#shX').onclick = closeSheet;
+document.addEventListener('keydown', e => { if (e.key==='Escape') closeSheet(); });
+$('#btnRefresh').onclick = () => load(true);
+if (DEMO_MODE) $('#bDemo').classList.add('show');
+load().then(() => { const c = qs.get('colonia'); if (c && S.byCol[c.toUpperCase()]) openSheet(c.toUpperCase()); });
+setInterval(() => { if (document.visibilityState === 'visible' && !DEMO_MODE) load(); }, CONFIG.REFRESH_SECONDS*1000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !DEMO_MODE) load(); });
+</script>
+</body>
+</html>
